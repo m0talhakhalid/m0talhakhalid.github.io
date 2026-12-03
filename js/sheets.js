@@ -150,7 +150,11 @@
     var h = $('h2', src);
     if (h && h.id) dlg.setAttribute('aria-labelledby', h.id);
   }
-  function mount(src) { slot.appendChild(src); fill(src); scroller.scrollTop = 0; eager(src); }
+  function mount(src) {
+    slot.appendChild(src); fill(src); scroller.scrollTop = 0; eager(src);
+    /* figures size themselves to their frame: let them redraw for the sheet's width */
+    requestAnimationFrame(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers */ } });
+  }
   function unmount(src) { if (src && src._home && src._home.parentNode) src._home.parentNode.insertBefore(src, src._home.nextSibling); }
 
   /* ---------------------------------- open -------------------------------- */
