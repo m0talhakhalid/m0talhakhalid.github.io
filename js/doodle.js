@@ -106,7 +106,12 @@
       } else {
         req = fetch(endpoint, { method: 'POST', body: JSON.stringify(d) });   // Google Apps Script (Code.gs)
       }
-      req.then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
+      req.then(function (r) {
+          // only a JSON answer that says success counts; an HTML page (a block or challenge page) is a failure
+          return r.text().then(function (t) {
+            try { return JSON.parse(t); } catch (e) { throw new Error('the postbox answered with HTTP ' + r.status + ', not a confirmation'); }
+          });
+        })
         .then(function (res) {
           var ok = res && (res.ok === true || res.success === true || res.success === 'true');
           if (!ok) throw new Error((res && res.message) || 'not sent');
@@ -119,11 +124,16 @@
           var a = document.createElement('a');
           a.href = 'mailto:talhakhalidraja692@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
           a.textContent = 'send it from your email app';
-          var setup = /activat/i.test((err && err.message) || '');
+          var why = (err && err.message) || '';
+          if (/failed to fetch|networkerror|load failed/i.test(why)) why = 'the postbox could not be reached; an ad blocker or the network may have stopped it';
+          if (window.console) console.warn('Postcard not sent:', err);
+          var setup = /activat/i.test(why);
           var preview = /claude|anthropic/i.test(location.hostname);
+          var local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
           note.textContent = setup ? 'The postbox is not switched on yet. For now you can '
             : preview ? 'This preview cannot post cards (the live site can). For now you can '
-            : 'It could not be sent from here. You can ';
+            : local ? 'Cards can only be posted from the live site, not a local copy. For now you can '
+            : 'It could not be sent from here (' + why + '). You can ';
           note.appendChild(a); note.appendChild(document.createTextNode(' instead; your words are already in it.'));
         })
         .then(function () { letter.removeAttribute('data-busy'); sendBtn.disabled = false; });
