@@ -23,6 +23,11 @@
     for (var c = 0; c < 2; c++) for (var a = 0; a < 3; a++) {
       var p = document.createElementNS(NS, 'path'); p.setAttribute('class', 'dl-kv-d' + c + ' dl-kv-a' + a); dyeG.appendChild(p); this.dp.push(p);
     }
+    // the injected dye is drawn as two continuous ink threads (streaklines), oldest first
+    this.streaks = [[], []]; this.sp = [];
+    for (var c3 = 0; c3 < 2; c3++) for (var a3 = 0; a3 < 3; a3++) {
+      var sp = document.createElementNS(NS, 'path'); sp.setAttribute('class', 'dl-kv-s' + c3 + ' dl-kv-a' + a3); dyeG.insertBefore(sp, dyeG.firstChild); this.sp.push(sp);
+    }
     var cyl = svg.querySelector('.dl-kv-cyl');
     svg.insertBefore(dyeG, cyl);
     svg.insertBefore(g, cyl);
@@ -62,14 +67,15 @@
     this.shed(true); this.next = this.t + 0.35;
     var c = this.cyl; c.classList.remove('dl-kv-wob'); void c.getBoundingClientRect(); c.classList.add('dl-kv-wob');
   };
-  Sim.prototype.vel = function (x, y, U) {
+  Sim.prototype.vel = function (x, y, U, skip) {
     var o = this.o, dx = x - o.cx, dy = y - o.cy, p2 = dx * dx + dy * dy, r2 = o.r * o.r;
     var u = U, v = 0;
     if (p2 > r2 * 0.8) { var p4 = p2 * p2; u = U * (1 - r2 * (dx * dx - dy * dy) / p4); v = -2 * U * r2 * dx * dy / p4; }
     // behind the cylinder the flow is slower: a soft wake
     if (dx > 0) { var w = Math.exp(-(dy * dy) / (r2 * 1.2)) * Math.exp(-dx / (o.r * 9)); u -= U * 0.55 * w; }
     for (var i = 0; i < this.v.length; i++) {
-      var q = this.v[i], ex = x - q.x, ey = y - q.y, d2 = ex * ex + ey * ey + 1, rc = o.r * 0.62 * q.sc;
+      var q = this.v[i]; if (q === skip || !q.G) continue;
+      var ex = x - q.x, ey = y - q.y, d2 = ex * ex + ey * ey + 1, rc = o.r * 0.62 * q.sc;
       var G = (q.top ? 1 : -1) * q.G, k = G / (2 * Math.PI) * (1 - Math.exp(-d2 / (rc * rc))) / d2;
       u += -k * ey; v += k * ex;
     }
@@ -94,7 +100,8 @@
       q.rot += (q.top ? 1 : -1) * spin * dt * (q.fixed ? 0.45 : 1);
       if (!q.fixed) {
         q.age += dt;
-        q.x += U * 0.86 * dt;
+        var vq = this.vel(q.x, q.y, U, q);
+        q.x += Math.min(U * 0.95, Math.max(U * 0.6, vq[0])) * dt;
         var row = o.cy + (q.top ? -1 : 1) * b * o.r, ease = Math.min(1, q.age / (half * 1.4));
         q.y += (row - q.y) * Math.min(1, dt * 2.2) * ease + 0 * dt;
       }
@@ -115,8 +122,12 @@
     }
     // dye: two injectors just above and below the centreline
     this.injAcc = (this.injAcc || 0) + dt * (o.inj || 18);
-    while (this.injAcc > 1) { this.injAcc -= 1; this.add(o.cx - o.r * 3.2, o.cy - o.r * 0.32, 1, 3); this.dye[this.dye.length - 1] && (this.dye[this.dye.length - 1].c = 0);
-      this.add(o.cx - o.r * 3.2, o.cy + o.r * 0.32, 1, 3); this.dye[this.dye.length - 1] && (this.dye[this.dye.length - 1].c = 1); }
+    while (this.injAcc > 1) {
+      this.injAcc -= 1;
+      this.streaks[0].push({ x: o.cx - o.r * 3.2, y: o.cy - o.r * 0.32 + (Math.random() - 0.5) * 0.6, a: 0 });
+      this.streaks[1].push({ x: o.cx - o.r * 3.2, y: o.cy + o.r * 0.32 + (Math.random() - 0.5) * 0.6, a: 0 });
+    }
+    this.thread(dt, U);
     var bucket = [['', '', ''], ['', '', '']], keep = [], r = 2.7, life = 7.5;
     for (var j = 0; j < this.dye.length; j++) {
       var p = this.dye[j], vv = this.vel(p.x, p.y, U);
@@ -139,6 +150,45 @@
       [].forEach.call(this.svg.querySelectorAll('.dl-c-stream'), function (sl) { sl.style.animationDuration = dur; });
       var sh = this.svg.querySelector('.dl-shear');
       if (sh) { sh.style.animationDuration = steady ? '3s' : half.toFixed(2) + 's'; sh.classList.toggle('dl-kv-calm', steady); }
+    }
+  };
+
+  // move each ink thread with the water; where it stretches, put a point in the gap so it stays a thread
+  Sim.prototype.thread = function (dt, U) {
+    var o = this.o, life = 7.5, gap = o.r * 0.34, brk = o.r * 1.4, cap = 900, r2 = o.r * o.r;
+    for (var c = 0; c < 2; c++) {
+      var pts = this.streaks[c], keep = [];
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i], vv = this.vel(p.x, p.y, U);
+        p.x += vv[0] * dt; p.y += vv[1] * dt; p.a += dt;
+        var dx = p.x - o.cx, dy = p.y - o.cy;
+        if (dx * dx + dy * dy < r2) { var dd = Math.sqrt(dx * dx + dy * dy) || 1; p.x = o.cx + dx / dd * o.r * 1.02; p.y = o.cy + dy / dd * o.r * 1.02; }
+        if (p.x > o.W + 5 || p.x < -5 || p.y < -5 || p.y > o.H + 5 || p.a > life) { p.dead = true; }
+        if (!p.dead) keep.push(p); else if (keep.length && !keep[keep.length - 1].cut) keep[keep.length - 1].cut = true;
+      }
+      if (keep.length < cap) {
+        for (var j = keep.length - 2; j >= 0; j--) {
+          var A = keep[j], B = keep[j + 1]; if (A.cut || A.a > life * 0.85) continue;
+          var ex = B.x - A.x, ey = B.y - A.y, d = ex * ex + ey * ey;
+          if (d > gap * gap && d < brk * brk * 4) keep.splice(j + 1, 0, { x: A.x + ex / 2, y: A.y + ey / 2, a: (A.a + B.a) / 2 });
+        }
+      }
+      this.streaks[c] = keep;
+    }
+    if (this.quiet) return;
+    // smooth the thread through the midpoints; each piece takes the fade of its age
+    for (var c2 = 0; c2 < 2; c2++) {
+      var q = this.streaks[c2], band = ['', '', ''];
+      for (var k = 1; k < q.length - 1; k++) {
+        var P0 = q[k - 1], P1 = q[k], P2 = q[k + 1];
+        if (P0.cut || P1.cut) continue;
+        var ax = P1.x - P0.x, ay = P1.y - P0.y, bx = P2.x - P1.x, by = P2.y - P1.y;
+        if (ax * ax + ay * ay > brk * brk || bx * bx + by * by > brk * brk) continue;
+        var b = P1.a < life * 0.45 ? 0 : P1.a < life * 0.75 ? 1 : 2;
+        band[b] += 'M' + ((P0.x + P1.x) / 2).toFixed(1) + ' ' + ((P0.y + P1.y) / 2).toFixed(1) +
+          'Q' + P1.x.toFixed(1) + ' ' + P1.y.toFixed(1) + ' ' + ((P1.x + P2.x) / 2).toFixed(1) + ' ' + ((P1.y + P2.y) / 2).toFixed(1);
+      }
+      for (var b2 = 0; b2 < 3; b2++) this.sp[c2 * 3 + b2].setAttribute('d', band[b2] || 'M0 0');
     }
   };
 

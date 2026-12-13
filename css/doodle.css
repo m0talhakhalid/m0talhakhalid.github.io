@@ -1189,3 +1189,8 @@ span.dl-toolbox>span{font:600 13px/1 var(--font-text);transform:none}
 .dl-me-next:hover{border-color:var(--accent);color:var(--accent)}
 .dl-me-next:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.dl-pb-name::before{animation:none}.dl-me-bit.is-new{animation:none}}
+
+/* von Kármán street: the injected dye as ink threads */
+.dl-kv-s0,.dl-kv-s1{fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.dl-kv-s0{stroke:rgba(234,90,28,.72)}
+.dl-kv-s1{stroke:rgba(47,134,196,.66)}
