@@ -1194,3 +1194,17 @@ span.dl-toolbox>span{font:600 13px/1 var(--font-text);transform:none}
 .dl-kv-s0,.dl-kv-s1{fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .dl-kv-s0{stroke:rgba(234,90,28,.72)}
 .dl-kv-s1{stroke:rgba(47,134,196,.66)}
+
+/* pomegranates by the postbox: a bush at the end of the bed, two fallen fruits, seeds when tapped */
+:root{--fl-pom:#c8392c;--fl-pom-ink:#8e1f17;--fl-pom-crown:#a62b22}
+#contact,.hall{--fl-pom:#d8473a;--fl-pom-ink:#f19a8c;--fl-pom-crown:#b8342a}
+.dl-anar-floor{position:absolute;z-index:3;left:-3%;bottom:1%;width:34%}
+.dl-anim .dl-anar-floor svg{animation:none}
+.dl-anar-floor:hover{transform:scale(1.06)}
+.dl-anar-swing,.dl-anar-rock{transform-box:view-box}
+.dl-anim .dl-anar-swing{animation:dl-anar-swing 3.2s ease-in-out infinite alternate}
+.dl-anim .dl-anar-swing2{animation-duration:3.9s;animation-delay:-1.3s}
+@keyframes dl-anar-swing{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.dl-anim .dl-anar-rock{animation:dl-anar-rock 6s ease-in-out infinite}
+@keyframes dl-anar-rock{0%,68%,100%{transform:none}74%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}86%{transform:rotate(-4deg)}92%{transform:rotate(2deg)}}
+.dl-anar-burst{position:fixed;z-index:79;width:160px;height:190px;pointer-events:none;overflow:visible}

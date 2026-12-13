@@ -347,6 +347,42 @@
     window.addEventListener('resize', function () { closeMe(); });
   }
 
+  // pomegranates by the postbox: a tap bursts the nearest one into seeds (its card opens as the flowers' do)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-flower="anar"]');
+    if (!b || !root.classList.contains('dl-anim')) return;
+    var best = null, bd = 1e9;
+    [].forEach.call(b.querySelectorAll('.dl-anar-swing, .dl-anar-rock'), function (f) {
+      var r = f.getBoundingClientRect(), dx = r.left + r.width / 2 - e.clientX, dy = r.top + r.height / 2 - e.clientY, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = r; }
+    });
+    var r = best || b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.55;
+    var W = 160, H = 190, sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sv.setAttribute('class', 'dl-anar-burst'); sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); sv.setAttribute('aria-hidden', 'true');
+    sv.style.left = (x - W / 2) + 'px'; sv.style.top = (y - H / 2) + 'px';
+    var seeds = [];
+    for (var i = 0; i < 18; i++) {
+      var el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'), pith = i % 6 === 5;
+      el.setAttribute('rx', pith ? 2.2 : 2.6 + Math.random()); el.setAttribute('ry', pith ? 1.4 : 3.2 + Math.random());
+      el.setAttribute('fill', pith ? '#f6e7c8' : (i % 3 ? '#c0153f' : '#e0405e'));
+      sv.appendChild(el);
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, v = 70 + Math.random() * 110;
+      seeds.push({ el: el, x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 360, w: (Math.random() - 0.5) * 600 });
+    }
+    document.body.appendChild(sv);
+    var t0 = 0, last = 0;
+    (function fly(now) {
+      if (!t0) { t0 = last = now; }
+      var dt = Math.min(0.04, (now - last) / 1000), age = (now - t0) / 1000; last = now;
+      seeds.forEach(function (s) {
+        s.vy += 420 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.w * dt;
+        s.el.setAttribute('transform', 'translate(' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + ') rotate(' + s.rot.toFixed(0) + ')');
+      });
+      sv.style.opacity = Math.max(0, Math.min(1, (1.05 - age) / 0.4)).toFixed(2);
+      if (age < 1.1) requestAnimationFrame(fly); else sv.remove();
+    })(performance.now());
+  }, true);
+
   // bubbles rise from the headline's full stop
   var sb = document.querySelector('.dl-stopbub-wrap'), stmtEl = document.querySelector('.research-top .statement');
   if (sb && stmtEl) stmtEl.appendChild(sb);
