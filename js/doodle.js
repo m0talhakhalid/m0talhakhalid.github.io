@@ -127,7 +127,8 @@
           a.href = 'mailto:talhakhalidraja692@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
           a.textContent = 'send it from your email app';
           var why = (err && err.message) || '';
-          if (/failed to fetch|networkerror|load failed/i.test(why)) why = 'the postbox could not be reached; an ad blocker or the network may have stopped it';
+          if (err && err.name === 'AbortError') why = 'the postbox took too long to answer';
+          else if (/failed to fetch|networkerror|load failed/i.test(why)) why = 'the postbox could not be reached; an ad blocker or the network may have stopped it';
           if (window.console) console.warn('Postcard not sent:', err);
           var setup = /activat/i.test(why);
           var preview = /claude|anthropic/i.test(location.hostname);
