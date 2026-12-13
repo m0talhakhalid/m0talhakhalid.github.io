@@ -287,6 +287,66 @@
     window.addEventListener('resize', function () { closePop(); });
   }
 
+  // the name on the postbox: tap it for a few things about me, one at a time (edit them in #dl-me in index.html)
+  var meBtn = document.getElementById('pb-name'), meData = null;
+  try { meData = JSON.parse((document.getElementById('dl-me') || {}).textContent || 'null'); } catch (e) { meData = null; }
+  if (meBtn && meData && meData.bits && meData.bits.length) {
+    var me = document.createElement('div'); me.className = 'dl-flpop dl-me'; me.hidden = true;
+    me.setAttribute('role', 'dialog'); me.setAttribute('aria-label', 'A few things about ' + (meData.title || 'Talha'));
+    me.innerHTML = '<button type="button" class="dl-flpop-x" aria-label="Close">×</button>' +
+      '<span class="dl-flpop-art dl-me-pic" aria-hidden="true"><img alt="" width="64" height="64"></span>' +
+      '<div class="dl-flpop-t"><b></b><span></span></div>' +
+      '<p class="dl-me-bit" aria-live="polite"></p>' +
+      '<div class="dl-me-foot"><span class="dl-me-clock"></span><span class="dl-me-n"></span><button type="button" class="dl-me-next">Another one</button></div>';
+    document.body.appendChild(me);
+    me.querySelector('b').textContent = meData.title || 'Talha';
+    me.querySelector('.dl-flpop-t span').textContent = meData.sub || '';
+    var mePic = me.querySelector('img'), meBit = me.querySelector('.dl-me-bit'), meN = me.querySelector('.dl-me-n'), meClock = me.querySelector('.dl-me-clock');
+    var meNext = me.querySelector('.dl-me-next'), meX = me.querySelector('.dl-flpop-x');
+    var bits = meData.bits, order = [], at = 0, meY = 0, meFmt = null;
+    try { meFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' }); } catch (e) { meFmt = null; }
+    var deal = function () {   // the first one stays first; the rest come in a fresh order each time
+      var rest = []; for (var i = 1; i < bits.length; i++) rest.push(i);
+      for (var j = rest.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), t = rest[j]; rest[j] = rest[r]; rest[r] = t; }
+      order = [0].concat(rest); at = 0;
+    };
+    var showBit = function () {
+      meBit.textContent = bits[order[at]];
+      meN.textContent = (at + 1) + ' / ' + bits.length;
+      if (root.classList.contains('dl-anim')) { meBit.classList.remove('is-new'); void meBit.offsetWidth; meBit.classList.add('is-new'); }
+    };
+    var placeMe = function () {
+      var r = meBtn.getBoundingClientRect(), pw = me.offsetWidth, ph = me.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      var left = Math.min(Math.max(10, r.left + r.width / 2 - pw / 2), vw - pw - 10);
+      var top = r.top - ph - 14 >= 70 ? r.top - ph - 14 : Math.min(r.bottom + 14, vh - ph - 10);
+      me.style.left = left + 'px'; me.style.top = Math.max(10, top) + 'px';
+    };
+    var closeMe = function (back) {
+      if (me.hidden) return;
+      me.hidden = true; meBtn.setAttribute('aria-expanded', 'false');
+      if (back) meBtn.focus({ preventScroll: true });
+    };
+    var openMe = function () {
+      if (!mePic.getAttribute('src')) mePic.src = meData.photo || 'assets/portrait.png';
+      if (meFmt) meClock.textContent = meFmt.format(new Date()) + ' in Islamabad';
+      deal(); showBit();
+      me.hidden = false; meBtn.setAttribute('aria-expanded', 'true');
+      placeMe(); meY = window.scrollY;
+      meNext.focus({ preventScroll: true });
+    };
+    meBtn.addEventListener('click', function (e) { e.stopPropagation(); if (me.hidden) openMe(); else closeMe(); });
+    meNext.addEventListener('click', function (e) {
+      e.stopPropagation();
+      at = (at + 1) % bits.length; if (at === 0) { deal(); at = 1; }   // a full round done: shuffle and carry on past the name
+      showBit(); placeMe();
+    });
+    meX.addEventListener('click', function (e) { e.stopPropagation(); closeMe(true); });
+    document.addEventListener('click', function (e) { if (!me.hidden && !me.contains(e.target) && e.target !== meBtn) closeMe(); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !me.hidden) closeMe(true); });
+    window.addEventListener('scroll', function () { if (!me.hidden && Math.abs(window.scrollY - meY) > 40) closeMe(); }, { passive: true });
+    window.addEventListener('resize', function () { closeMe(); });
+  }
+
   // bubbles rise from the headline's full stop
   var sb = document.querySelector('.dl-stopbub-wrap'), stmtEl = document.querySelector('.research-top .statement');
   if (sb && stmtEl) stmtEl.appendChild(sb);
