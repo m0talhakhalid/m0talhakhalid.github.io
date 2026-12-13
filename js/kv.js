@@ -49,6 +49,17 @@
       if (dx * dx + dy * dy < (o.r * 1.5) * (o.r * 1.5)) self.nudge(); else self.add(q.x, q.y, 14, 9);
     });
     cyl.style.cursor = 'pointer';
+    // the outer streamlines (the ones that pass beside the cylinder) are traced live across the whole width
+    this.lines = [];
+    [].forEach.call(svg.querySelectorAll('.dl-c-stream'), function (dash) {
+      var m = /M\s*([\d.]+)[\s,]+([\d.]+)/.exec(dash.getAttribute('d') || ''); if (!m) return;
+      var x0 = +m[1], y0 = +m[2];
+      if (Math.abs(y0 - o.cy) < o.r * 1.5) return;          // the inner ones wrap the cylinder; the drawing has them right
+      var pen = dash.previousElementSibling;
+      if (!pen || pen.tagName.toLowerCase() !== 'path' || !pen.hasAttribute('pathLength')) pen = null;
+      var jit = []; for (var k = 0; k < 400; k++) jit.push((Math.random() - 0.5) * 1.3);
+      self.lines.push({ x0: x0, y0: y0, dash: dash, pen: pen, jit: jit });
+    });
   }
   Sim.prototype.U = function () { return 56 + Re * 0.6; };
   Sim.prototype.add = function (x, y, n, spread) {
@@ -120,6 +131,9 @@
       q.el.setAttribute('transform', 'translate(' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ') rotate(' + q.rot.toFixed(1) + ') scale(' + sc.toFixed(3) + ')');
       q.el.setAttribute('opacity', q.op.toFixed(2));
     }
+    // the outer streamlines follow the flow, refreshed every other frame
+    this.tick = (this.tick || 0) + 1;
+    if (!this.quiet && this.lines.length && this.tick % 2 === 0) for (var li = 0; li < this.lines.length; li++) this.trace(this.lines[li], U);
     // dye: two injectors just above and below the centreline
     this.injAcc = (this.injAcc || 0) + dt * (o.inj || 18);
     while (this.injAcc > 1) {
@@ -151,6 +165,32 @@
       var sh = this.svg.querySelector('.dl-shear');
       if (sh) { sh.style.animationDuration = steady ? '3s' : half.toFixed(2) + 's'; sh.classList.toggle('dl-kv-calm', steady); }
     }
+  };
+
+  // trace an outer streamline through the flow as it is right now; the vortices only half count, so the line ripples and never knots
+  Sim.prototype.trace = function (L, U) {
+    var o = this.o, h = 9, x = L.x0, y = L.y0, pts = [[x, y]], self = this;
+    var dir = function (px, py) {
+      var w = self.vel(px, py, U);
+      var u = w[0] * 0.5 + U * 0.5, v = w[1] * 0.5, n = Math.sqrt(u * u + v * v) || 1;
+      if (u < 0.35 * n) { u = 0.35 * n; }                      // keep heading downstream
+      n = Math.sqrt(u * u + v * v) || 1; return [u / n, v / n];
+    };
+    for (var i = 0; i < 160 && x < o.W - 12; i++) {
+      var d1 = dir(x, y), d2 = dir(x + d1[0] * h / 2, y + d1[1] * h / 2);
+      x += d2[0] * h; y += d2[1] * h;
+      y = Math.max(8, Math.min(o.H - 8, y));
+      pts.push([x, y]);
+    }
+    var mid = function (a, b) { return ((a[0] + b[0]) / 2).toFixed(1) + ' ' + ((a[1] + b[1]) / 2).toFixed(1); };
+    var path = function (off, js) {
+      var q = pts.map(function (p, k) { return [p[0], p[1] + (js ? L.jit[k % L.jit.length] * js : 0) + off]; });
+      var d = 'M' + q[0][0].toFixed(1) + ' ' + q[0][1].toFixed(1);
+      for (var k = 1; k < q.length - 1; k++) d += 'Q' + q[k][0].toFixed(1) + ' ' + q[k][1].toFixed(1) + ' ' + mid(q[k], q[k + 1]);
+      return d + 'L' + q[q.length - 1][0].toFixed(1) + ' ' + q[q.length - 1][1].toFixed(1);
+    };
+    L.dash.setAttribute('d', path(0, 0));
+    if (L.pen) L.pen.setAttribute('d', path(-0.6, 0.5) + path(0.7, 0.6));   // two light pencil passes, as drawn
   };
 
   // move each ink thread with the water; where it stretches, put a point in the gap so it stays a thread
