@@ -95,6 +95,8 @@
         return;
       }
       if (letter.getAttribute('data-busy')) return;
+      // give up after 20 s so a slow or blocked connection never leaves the card stuck on 'Sending…'
+      var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
       letter.setAttribute('data-busy', '1'); sendBtn.disabled = true; note.textContent = 'Sending…';
       var subject = 'Postcard from ' + (d.name || 'a visitor') + (d.org ? ', ' + d.org : '') + (d.topic ? ' (' + d.topic + ')' : '');
       var req;
@@ -102,9 +104,9 @@
         var payload = { name: d.name || '(no name)', from: d.org || '-', topic: d.topic || '-', message: d.message || '-', page: d.page,
           _subject: subject, _template: 'table', _captcha: 'false' };
         if (d.email) { payload.email = d.email; payload._replyto = d.email; }
-        req = fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) });
+        req = fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined });
       } else {
-        req = fetch(endpoint, { method: 'POST', body: JSON.stringify(d) });   // Google Apps Script (Code.gs)
+        req = fetch(endpoint, { method: 'POST', body: JSON.stringify(d), signal: ctl ? ctl.signal : undefined });   // Google Apps Script (Code.gs)
       }
       req.then(function (r) {
           // only a JSON answer that says success counts; an HTML page (a block or challenge page) is a failure
@@ -136,7 +138,7 @@
             : 'It could not be sent from here (' + why + '). You can ';
           note.appendChild(a); note.appendChild(document.createTextNode(' instead; your words are already in it.'));
         })
-        .then(function () { letter.removeAttribute('data-busy'); sendBtn.disabled = false; });
+        .then(function () { clearTimeout(timer); letter.removeAttribute('data-busy'); sendBtn.disabled = false; });
     }, true);
   }
 
