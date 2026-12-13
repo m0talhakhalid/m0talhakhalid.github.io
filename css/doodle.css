@@ -1208,3 +1208,18 @@ span.dl-toolbox>span{font:600 13px/1 var(--font-text);transform:none}
 .dl-anim .dl-anar-rock{animation:dl-anar-rock 6s ease-in-out infinite}
 @keyframes dl-anar-rock{0%,68%,100%{transform:none}74%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}86%{transform:rotate(-4deg)}92%{transform:rotate(2deg)}}
 .dl-anar-burst{position:fixed;z-index:79;width:160px;height:190px;pointer-events:none;overflow:visible}
+/* grandmother's pomegranate tree stands behind the postbox; only its leaves and fruit take a tap */
+.dl-anar-tree{position:absolute;z-index:0;left:-66%;bottom:2%;width:122%;pointer-events:none}
+.dl-anar-tree:hover{transform:none}
+.dl-anar-tree svg path{pointer-events:visiblePainted}
+.dl-anim .dl-anar-tree svg{animation:none}
+.dl-anar-canopy{transform-box:view-box}
+.dl-anim .dl-anar-canopy{animation:dl-anar-canopy 7s ease-in-out infinite alternate}
+@keyframes dl-anar-canopy{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.dl-anim .dl-anar-swing1{animation-duration:3.4s}
+.dl-anim .dl-anar-swing2{animation-duration:3.9s;animation-delay:-1.3s}
+.dl-anim .dl-anar-swing3{animation-duration:4.6s;animation-delay:-2.2s}
+.dl-anar-fall{transform-box:view-box;opacity:0}
+.dl-anim .dl-anar-fall{animation:dl-anar-fall 12s ease-in infinite 3s}
+@keyframes dl-anar-fall{0%{opacity:0;transform:none}4%{opacity:1}30%{opacity:1;transform:translate(-26px,60px) rotate(140deg)}42%{opacity:0;transform:translate(-34px,96px) rotate(220deg)}100%{opacity:0;transform:translate(-34px,96px) rotate(220deg)}}
+@media (max-width:900px){.dl-anar-tree{left:-70%;width:126%}.dl-pillar-wrap:has(.dl-anar-tree){margin-top:56px}}
