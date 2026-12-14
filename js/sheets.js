@@ -1,8 +1,8 @@
 /* Detail sheets. Each section shows short cards; the full story waits in
    the page (it reads in place with scripts off) and is lifted into a sheet
-   when a card is pressed. The sheet grows out of the card and shrinks back
-   into it, the back button closes it, and the arrows step through the rest
-   of the section. */
+   when a card is pressed. The sheet opens as a circle spreading from where
+   the card was pressed and shrinks back into it, the back button closes it,
+   and the arrows step through the rest of the section. */
 (function () {
   'use strict';
   var doc = document.documentElement;
@@ -94,23 +94,38 @@
     var r = el.getBoundingClientRect();
     return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   }
-  function radii(el, fallback) {
-    var cs = getComputedStyle(el);
-    var v = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
-    if (fallback && v.every(function (x) { return !parseFloat(x); })) return fallback;
-    return v.map(function (x) { return (parseFloat(x) || 0) + 'px'; }).join(' ');
+  /* A sheet opens as a circle spreading from the spot that was pressed (or the middle of
+     what was pressed, from a keyboard) and closes by shrinking back into its card. The
+     scrim and the panel are clipped to the same circle, and a thin warm ring rides its
+     edge (.reveal-ring in css/motion.css). */
+  var pressAt = null, openedAt = null, ring = null;
+  /* the ring's radius is a typed custom property, so it can be animated; without that, no ring */
+  var ringOk = !!(window.CSS && CSS.registerProperty);
+  if (ringOk) { try { CSS.registerProperty({ name: '--rr', syntax: '<length>', inherits: false, initialValue: '0px' }); } catch (e) { /* already registered */ } }
+  var GROW = 'cubic-bezier(.55,.05,.2,1)', SHRINK = 'cubic-bezier(.5,0,.3,1)';
+  function mid(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function inside(p, el) { var r = el.getBoundingClientRect(); return p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom; }
+  function reach(p) { return Math.hypot(Math.max(p.x, innerWidth - p.x), Math.max(p.y, innerHeight - p.y)) + 4; }
+  function circle(r, p, el) {
+    var b = el.getBoundingClientRect();
+    return 'circle(' + Math.max(0, r).toFixed(1) + 'px at ' + (p.x - b.left).toFixed(1) + 'px ' + (p.y - b.top).toFixed(1) + 'px)';
   }
-  /* the clip that makes the open panel look like the card it came from */
-  function clipAt(el) {
-    if (!onScreen(el)) return null;
-    var r = el.getBoundingClientRect(), p = panel.getBoundingClientRect();
-    var t = Math.max(0, r.top - p.top), l = Math.max(0, r.left - p.left);
-    var b = Math.max(0, p.bottom - r.bottom), rt = Math.max(0, p.right - r.right);
-    if (t + b > p.height - 8 || l + rt > p.width - 8) return null;
-    return 'inset(' + t.toFixed(1) + 'px ' + rt.toFixed(1) + 'px ' + b.toFixed(1) + 'px ' + l.toFixed(1) + 'px round ' + radii(el, '8px 8px 8px 8px') + ')';
+  function wipe(p, r0, r1, timing) {
+    var a = { duration: timing.duration, easing: timing.easing, fill: timing.fill || 'none' };
+    scrim.animate([{ clipPath: circle(r0, p, scrim) }, { clipPath: circle(r1, p, scrim) }], a);
+    if (ringOk) {
+      if (!ring) { ring = document.createElement('div'); ring.className = 'reveal-ring'; ring.setAttribute('aria-hidden', 'true'); }
+      dlg.appendChild(ring);
+      ring.style.setProperty('--rx', p.x.toFixed(1) + 'px');
+      ring.style.setProperty('--ry', p.y.toFixed(1) + 'px');
+      ring.animate([{ '--rr': r0.toFixed(1) + 'px' }, { '--rr': r1.toFixed(1) + 'px' }], { duration: a.duration, easing: a.easing });
+      ring.animate(r1 > r0 ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.9, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0 }],
+        { duration: a.duration, easing: 'linear' });
+    }
+    return panel.animate(r1 > r0
+      ? [{ clipPath: circle(r0, p, panel) }, { clipPath: circle(r1, p, panel) }]
+      : [{ clipPath: circle(r0, p, panel), opacity: 1 }, { opacity: 1, offset: 0.7 }, { clipPath: circle(r1, p, panel), opacity: 0 }], a);
   }
-  /* fully open: the clip sits outside the panel, so its shadow shows */
-  function clipOpen() { return 'inset(-90px -90px -90px -90px round ' + radii(panel) + ')'; }
 
   function parts(src) {
     var list = [], head = $('.sh-head', src), body = $('.sh-body', src);
@@ -119,7 +134,7 @@
     return list;
   }
   function stop() {
-    var els = [panel, scrim, inner].concat(cur ? parts(cur) : []);
+    var els = [panel, scrim, inner].concat(ring ? [ring] : [], cur ? parts(cur) : []);
     els.forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); }); });
   }
   function eager(src) { $$('img[loading="lazy"]', src).forEach(function (im) { im.loading = 'eager'; }); }
@@ -171,15 +186,18 @@
     scroller.scrollTop = 0;
     try { scroller.focus({ preventScroll: true }); } catch (e) { scroller.focus(); }
     if (!viaHistory) { try { history.pushState({ sheet: src.id }, '', '#' + src.id); } catch (e) { /* file:// in some browsers */ } }
+    var p = pressAt || (onScreen(from) ? mid(from) : null), last;
+    pressAt = null; openedAt = p;
     if (!animates) return;
     busy = true;
-    var clip = clipAt(from), last;
-    scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
-    if (clip) last = panel.animate([{ clipPath: clip, opacity: 0 }, { opacity: 1, offset: 0.22 }, { clipPath: clipOpen(), opacity: 1 }], { duration: 700, easing: EASE });
-    else last = panel.animate([{ opacity: 0, transform: 'translateY(34px) scale(.965)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE });
+    if (p) last = wipe(p, 12, reach(p), { duration: 760, easing: GROW });
+    else {
+      scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
+      last = panel.animate([{ opacity: 0, transform: 'translateY(34px) scale(.965)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE });
+    }
     parts(src).forEach(function (el, i) {
       el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 600, delay: (clip ? 240 : 140) + i * 60, easing: EASE, fill: 'backwards' });
+        { duration: 600, delay: (p ? 260 : 140) + i * 60, easing: EASE, fill: 'backwards' });
     });
     last.onfinish = function () { busy = false; };
   }
@@ -239,12 +257,19 @@
       if (queued) { var q = queued; queued = null; open(q[0], q[1]); }
     };
     if (!animates) { end(); return; }
-    var clip = dragged ? null : clipAt(card), last;
-    inner.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
-    scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 440, easing: 'ease-in', fill: 'forwards' });
-    if (dragged) last = panel.animate([{ transform: panel.style.transform || 'none' }, { transform: 'translateY(105%)' }], { duration: 300, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-    else if (clip) last = panel.animate([{ clipPath: clipOpen(), opacity: 1 }, { opacity: 1, offset: 0.6 }, { clipPath: clip, opacity: 0 }], { duration: 440, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' });
-    else last = panel.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px) scale(.97)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' });
+    /* shrink back to where it was opened, if that is still in view, else into the card's middle */
+    var q = null, last;
+    if (!dragged) {
+      if (openedAt && from && onScreen(from) && inside(openedAt, from)) q = openedAt;
+      else if (onScreen(card)) q = mid(card);
+    }
+    if (q) last = wipe(q, reach(q), 0, { duration: 560, easing: SHRINK, fill: 'forwards' });
+    else {
+      inner.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+      scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 440, easing: 'ease-in', fill: 'forwards' });
+      if (dragged) last = panel.animate([{ transform: panel.style.transform || 'none' }, { transform: 'translateY(105%)' }], { duration: 300, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      else last = panel.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px) scale(.97)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' });
+    }
     last.onfinish = end;
   }
   /* the browser can close a modal on its own (a second Escape): tidy up after it */
@@ -270,7 +295,12 @@
     var id = decodeURIComponent(a.getAttribute('href').slice(1)), src = byId(id);
     if (src) {
       e.preventDefault();
-      if (dlg.open) swap(src); else open(src, a.closest('.tile, .role-tile') || a);
+      if (dlg.open) swap(src);
+      else {
+        /* a pointer press carries its spot; a keyboard press (detail 0) opens from the middle */
+        pressAt = e.detail > 0 && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : null;
+        open(src, a.closest('.tile, .role-tile') || a);
+      }
       return;
     }
     /* an ordinary page link inside a sheet: close, then go there */

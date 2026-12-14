@@ -1,0 +1,144 @@
+/* Motion added on top of the page (js/motion.js, and the theme switch in js/site.js).
+   Loaded last; it only adds. Every moving part here stops for reduced motion. */
+
+/* ------------------------------------------------ theme switch: a heat front
+   A disc of the new page colour grows out of the sun and moon button with a glowing rim,
+   the theme changes underneath it, and it fades (js/site.js). The two colours are the
+   page backgrounds of the day and night themes. Reduced motion just switches. */
+.theme-wash{position:fixed;z-index:2147483000;border-radius:50%;pointer-events:none;transform:scale(0);will-change:transform,opacity}
+.theme-wash[data-to="night"]{background:radial-gradient(closest-side,#1c1622 0 90%,#5b2a3a 93%,rgba(255,122,69,.9) 96.5%,rgba(255,179,71,0) 100%)}
+.theme-wash[data-to="day"]{background:radial-gradient(closest-side,#f8efe9 0 90%,#fbe3c4 93%,rgba(255,179,71,.95) 96.5%,rgba(255,214,140,0) 100%)}
+
+/* ------------------------------------------------ circular reveals
+   Things that open grow as a circle from where they were pressed: the detail sheets
+   (js/sheets.js), the image viewer and the phone menu (js/site.js) and the email card.
+   On a sheet, a thin warm ring rides the edge of the circle: the script moves its centre
+   (--rx, --ry) and its radius (--rr), so the line keeps its width as it grows. */
+.reveal-ring{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at var(--rx,50%) var(--ry,50%),transparent calc(var(--rr,0px) - 26px),color-mix(in srgb,var(--accent-fill) 18%,transparent) calc(var(--rr,0px) - 5px),color-mix(in srgb,var(--accent-fill) 85%,#ffd29a) calc(var(--rr,0px) - 1.2px),transparent var(--rr,0px))}
+.mail-pop{animation:mail-open .5s cubic-bezier(.4,0,.2,1)}
+@keyframes mail-open{
+  from{clip-path:circle(0 at var(--ox,calc(100% - 22px)) var(--oy,-30px))}
+  to{clip-path:circle(175% at var(--ox,calc(100% - 22px)) var(--oy,-30px))}
+}
+
+/* ------------------------------------------------ the portrait, in infrared */
+.ir-host{position:relative;flex:none;display:block;line-height:0}
+.ir{position:absolute;inset:0;z-index:1;display:none;pointer-events:none;border-radius:inherit;--e:0}
+.ir.is-on{display:block}
+.ir-cv{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 0 calc((1 - var(--e)) * 100%) 0)}
+/* the scan line, and the faint wake it leaves */
+.ir-scan{position:absolute;left:-4px;right:-4px;top:calc(var(--e) * 100%);height:2px;margin-top:-1px;background:#fff7e6;
+  box-shadow:0 0 6px 1px rgba(255,214,140,.95),0 0 18px 5px rgba(255,128,48,.45);
+  opacity:clamp(0,calc(min(var(--e),calc(1 - var(--e))) * 16),1)}
+.ir-scan::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:34px;background:linear-gradient(to top,rgba(255,200,130,.28),rgba(255,200,130,0))}
+.ir-hud{position:absolute;inset:0;opacity:calc((var(--e) - .62) * 2.6);font:500 9.5px/1 var(--font-data);color:#fff;letter-spacing:.02em}
+.ir-hud b{font-weight:500}
+.ir-rec{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:4px;padding:3px 5px 3px 4px;border-radius:4px;background:rgba(10,6,14,.5);letter-spacing:.12em}
+.ir-rec i{width:5px;height:5px;border-radius:50%;background:#ff3b2f;box-shadow:0 0 5px #ff3b2f;animation:ir-blink 1.1s steps(2,jump-none) infinite}
+@keyframes ir-blink{50%{opacity:.15}}
+/* the colour scale, upright on the right edge as handheld cameras show it */
+.ir-bar{position:absolute;right:8px;top:24px;bottom:24px;width:4px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.ir-bar span{position:absolute;right:-2px;font-size:8.5px;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.ir-hi{bottom:calc(100% + 4px)}.ir-lo{top:calc(100% + 4px)}
+/* the spot meter: a crosshair and the reading under it */
+.ir-spot{position:absolute;width:0;height:0}
+.ir-spot i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;filter:drop-shadow(0 0 1px rgba(0,0,0,.9));
+  background:linear-gradient(#fff,#fff) 50% 0/2px 7px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 7px no-repeat,
+    linear-gradient(#fff,#fff) 0 50%/7px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/7px 2px no-repeat}
+.ir-spot b,.ir-max b{position:absolute;white-space:nowrap;padding:2px 4px;border-radius:3px;background:rgba(10,6,14,.62)}
+.ir-spot b{left:10px;top:7px}
+.ir-spot.to-l b{left:auto;right:10px}
+.ir-spot.to-t b{top:auto;bottom:7px}
+/* the hottest point, as the camera marks it */
+.ir-max{position:absolute;width:0;height:0}
+.ir-max i{position:absolute;left:-5px;top:-11px;border:5px solid transparent;border-top:7px solid #fff;border-bottom:0;filter:drop-shadow(0 0 1px rgba(0,0,0,.8))}
+.ir-max b{left:7px;top:-17px;font-size:8.5px;background:rgba(10,6,14,.5);transition:opacity .2s}
+.ir-max.is-near b{opacity:0}
+.hero-face.is-ir::after{opacity:0!important}
+/* the IR button: a small lens on the corner of the portrait */
+.ir-btn{position:absolute;z-index:4;left:-9px;bottom:-9px;width:36px;height:36px;padding:0;border:2.5px solid var(--bg);border-radius:50%;
+  background:#151211;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 16px -8px rgba(0,0,0,.6);
+  transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.ir-btn:hover{transform:scale(1.08) rotate(-6deg)}
+.ir-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ir-btn-lens{position:absolute;inset:3px;border-radius:50%;
+  background:conic-gradient(from 200deg,#28086c,#7a0e96,#c8225e,#ec5a1c,#fa9c0e,#fed84a,#fffae6,#28086c);
+  -webkit-mask:radial-gradient(circle,transparent 9.5px,#000 10px);mask:radial-gradient(circle,transparent 9.5px,#000 10px);opacity:.9}
+.ir-btn-t{position:relative;font:700 10px/1 var(--font-data);letter-spacing:.04em}
+.ir-btn[aria-pressed="true"]{box-shadow:0 0 0 3px color-mix(in srgb,#fa9c0e 45%,transparent),0 8px 16px -8px rgba(0,0,0,.6)}
+.ir-btn[aria-pressed="true"] .ir-btn-lens{animation:ir-spin 2.6s linear infinite}
+@keyframes ir-spin{to{transform:rotate(1turn)}}
+@media (max-width:600px){
+  .ir-btn{width:32px;height:32px;left:-7px;bottom:-7px}
+  .ir-btn-lens{-webkit-mask:radial-gradient(circle,transparent 8px,#000 8.5px);mask:radial-gradient(circle,transparent 8px,#000 8.5px)}
+  .ir-hud{font-size:8.5px}
+  .ir-rec{left:6px;top:6px}
+  .ir-max b{display:none}
+}
+
+/* ------------------------------------------------ where the manuscripts stand */
+.mtrack{margin:-6px 0 30px;--tok:26px;--line:calc(var(--tok) * var(--stack,1) + 18px)}
+.mtrack-cap{display:inline-block;margin:0 0 2px;font:700 22px/1 var(--hand);color:var(--muted);transform:rotate(-2deg);transform-origin:left}
+.mtrack-cap::after{content:" \2193";color:var(--accent)}
+.mtrack-rail{position:relative;height:calc(var(--line) + 62px)}
+.mtrack-line{position:absolute;left:0;top:calc(var(--line) - 12px);width:100%;height:24px;overflow:visible}
+.mtrack-ink{fill:none;stroke:var(--dl-ink);stroke-width:1.7;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.8;stroke-dasharray:1 1;stroke-dashoffset:1}
+.mtrack-ink2{stroke-width:1;opacity:.45}
+.mtrack-fill{fill:none;stroke:var(--accent-fill);stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85;stroke-dasharray:1 1;stroke-dashoffset:1}
+.mtrack.is-start .mtrack-fill{display:none}
+.mtrack-stops{list-style:none;margin:0;padding:0}
+.mtrack-stops li{position:absolute;left:var(--x);top:var(--line);width:0;height:0}
+.mtrack-dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:2px solid var(--dl-ink);background:var(--dl-paper);transform:scale(0)}
+.mtrack-stops .is-past .mtrack-dot{background:var(--accent-fill)}
+.mtrack-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--accent-fill);opacity:0}
+.mtrack-name{position:absolute;top:14px;left:0;width:6em;margin-left:-3em;text-align:center;font:700 19px/.95 var(--hand);color:var(--ink-2);opacity:0}
+.mtrack-stops li:not(.is-past) .mtrack-name{color:var(--muted)}
+.mtrack-tok{position:absolute;z-index:1;left:var(--x);top:calc(var(--line) - 22px - var(--k) * var(--tok));
+  transform:translate(-50%,-50%);rotate:var(--r);
+  min-width:34px;height:24px;padding:0 6px;border:1.6px solid var(--dl-ink);border-radius:5px 8px 6px 7px;
+  background:var(--dl-paper);color:var(--ink);font:500 12.5px/21px var(--font-data);text-align:center;text-decoration:none;
+  box-shadow:2px 3px 0 color-mix(in srgb,var(--accent) 30%,transparent);
+  transition:background-color .2s,color .2s,scale .25s cubic-bezier(.3,1.6,.5,1)}
+.mtrack-tok:hover,.mtrack-tok:focus-visible,.mtrack-tok.is-hot{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);scale:1.12;z-index:2}
+.mtrack-tok:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.papers a.dl-paper.mtrack-hot{background:color-mix(in srgb,var(--accent) 4%,var(--surface));box-shadow:6px 8px 0 color-mix(in srgb,var(--accent) 24%,transparent)}
+
+/* the sequence: the line is inked, the stops appear, the papers land on the pile,
+   and any that have moved on slide along the line, laying down colour behind them */
+.mtrack.is-in .mtrack-ink{stroke-dashoffset:0;transition:stroke-dashoffset 1.1s cubic-bezier(.6,.1,.3,1)}
+.mtrack.is-in .mtrack-ink2{transition-delay:.15s}
+.mtrack.is-in .mtrack-dot{transform:none;transition:transform .5s cubic-bezier(.3,1.7,.5,1) calc(.3s + var(--i) * .12s)}
+.mtrack.is-in .mtrack-name{opacity:1;transition:opacity .5s ease calc(.4s + var(--i) * .12s)}
+.mtrack:not(.is-in) .mtrack-tok{opacity:0;translate:0 -28px}
+.mtrack:not(.is-in) .mtrack-tok.is-moved{left:var(--x0);top:var(--line);translate:0 0;scale:.55}
+.mtrack.is-in .mtrack-tok{transition:opacity .3s ease calc(.6s + var(--j) * .13s),translate .55s cubic-bezier(.3,1.5,.5,1) calc(.6s + var(--j) * .13s),
+  background-color .2s,color .2s,scale .25s cubic-bezier(.3,1.6,.5,1)}
+.mtrack.is-in .mtrack-tok.is-moved{transition:opacity .25s ease 1.25s,left 1.15s cubic-bezier(.55,0,.2,1) 1.4s,
+  top .5s cubic-bezier(.3,1.6,.5,1) 2.5s,scale .5s cubic-bezier(.3,1.6,.5,1) 2.5s,background-color .2s,color .2s}
+.mtrack.is-in .mtrack-fill{stroke-dashoffset:0;transition:stroke-dashoffset 1.15s cubic-bezier(.55,0,.2,1) 1.4s}
+.mtrack.is-in .is-here .mtrack-dot::after{animation:mtrack-ping 2.6s ease-out 2.9s infinite}
+.mtrack.is-off .mtrack-dot::after{animation-play-state:paused}
+@keyframes mtrack-ping{0%{transform:scale(1);opacity:.75}70%,100%{transform:scale(2.4);opacity:0}}
+/* hovering a marker after the sequence: settle quickly */
+.mtrack.is-done .mtrack-tok{transition:background-color .2s,color .2s,scale .25s cubic-bezier(.3,1.6,.5,1)}
+.mtrack.is-still *{transition:none!important;animation:none!important}
+
+@media (max-width:600px){
+  .mtrack{--tok:24px}
+  .mtrack-cap{font-size:20px}
+  .mtrack-rail{height:calc(var(--line) + 74px)}
+  /* the stops are too close for their names on one line: every other name drops a row, on a short lead */
+  .mtrack-name{font-size:16.5px;width:7em;margin-left:-3.5em}
+  .mtrack-stops li:nth-child(even) .mtrack-name{top:36px}
+  .mtrack-stops li:first-child .mtrack-name{text-align:left;margin-left:-1.2em}
+  /* and the last one hangs to the left of its stop, so it never runs past the screen's edge */
+  .mtrack-stops li:last-child .mtrack-name{text-align:right;margin-left:-5.8em}
+  .mtrack-stops li:nth-child(even) .mtrack-name::before{content:"";position:absolute;left:50%;top:-19px;height:15px;border-left:1.3px dashed color-mix(in srgb,var(--dl-ink) 45%,transparent)}
+  .mtrack-tok{min-width:30px;height:22px;font-size:11.5px;line-height:19px;padding:0 4px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ir-scan{display:none}
+  .ir-rec i,.ir-btn[aria-pressed="true"] .ir-btn-lens{animation:none}
+}

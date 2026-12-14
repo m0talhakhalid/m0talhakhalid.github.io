@@ -17,9 +17,36 @@
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
       var next = isDark() ? 'day' : 'night';
-      doc.dataset.mode = next;
-      try { localStorage.setItem('mode', next); } catch (e) { /* private mode: the choice lasts for this visit */ }
-      window.dispatchEvent(new Event('themechange'));
+      var swap = function () {
+        doc.dataset.mode = next;
+        try { localStorage.setItem('mode', next); } catch (e) { /* private mode: the choice lasts for this visit */ }
+        window.dispatchEvent(new Event('themechange'));
+      };
+      /* a front of the new colour spreads out of the button, with a warm rim (css/motion.css);
+         the page changes underneath it while covered, then the wash fades away. Only a
+         transform and an opacity move, so it stays smooth on a busy page. */
+      if (themeBtn.dataset.busy) return;
+      if (reduce || typeof themeBtn.animate !== 'function') { swap(); return; }
+      themeBtn.dataset.busy = '1';
+      var r = themeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      var R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.1;
+      var wash = document.createElement('div');
+      wash.className = 'theme-wash'; wash.dataset.to = next; wash.setAttribute('aria-hidden', 'true');
+      wash.style.cssText = 'left:' + (x - R).toFixed(1) + 'px;top:' + (y - R).toFixed(1) + 'px;width:' + (2 * R).toFixed(1) + 'px;height:' + (2 * R).toFixed(1) + 'px';
+      document.body.appendChild(wash);
+      var swapped = false, ended = false;
+      var done = function () { if (ended) return; ended = true; if (wash.parentNode) wash.parentNode.removeChild(wash); delete themeBtn.dataset.busy; };
+      wash.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 560, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = function () {
+        if (swapped) return;
+        swapped = true; swap();
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            wash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 340, easing: 'ease-out', fill: 'forwards' }).onfinish = done;
+          });
+        });
+      };
+      /* if the animation never finishes (a hidden tab, say), the switch still happens */
+      setTimeout(function () { if (!swapped) { swapped = true; swap(); } done(); }, 2600);
     });
   }
 
@@ -117,10 +144,24 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { current = null; onScroll(); });
 
-  var menuBtn = $('#menu-btn');
+  /* a circle in viewport coordinates, and the radius that reaches the farthest corner from a point */
+  function circleAt(r, x, y) { return 'circle(' + Math.max(0, r).toFixed(1) + 'px at ' + x.toFixed(1) + 'px ' + y.toFixed(1) + 'px)'; }
+  function reachFrom(x, y) { return Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 4; }
+
+  /* the menu opens as a circle spreading out of its button, and closes back into it */
+  var menuBtn = $('#menu-btn'), menuOpen = false, menuWipe = null;
+  var wipes = !reduce && !!menu && typeof menu.animate === 'function';
   function setMenu(open) {
-    if (!menu) return;
-    menu.hidden = !open;
+    if (!menu || open === menuOpen) return;
+    menuOpen = open;
+    if (menuWipe) menuWipe.reverse();   /* pressed again mid-way: run back from where it is */
+    else if (wipes) {
+      if (open) menu.hidden = false;
+      var b = menuBtn.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, R = reachFrom(x, y);
+      var a = menuWipe = menu.animate(open ? [{ clipPath: circleAt(0, x, y) }, { clipPath: circleAt(R, x, y) }] : [{ clipPath: circleAt(R, x, y) }, { clipPath: circleAt(0, x, y) }],
+        { duration: open ? 600 : 440, easing: open ? 'cubic-bezier(.55,.05,.2,1)' : 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
+      a.onfinish = function () { if (menuWipe !== a) return; menuWipe = null; if (!menuOpen) menu.hidden = true; a.cancel(); };
+    } else menu.hidden = !open;
     menuBtn.setAttribute('aria-expanded', String(open));
     menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     document.body.style.overflow = open ? 'hidden' : '';
@@ -129,15 +170,21 @@
     if (open) bar.classList.add('bar--hall'); else onScroll();
   }
   if (menuBtn) {
-    menuBtn.addEventListener('click', function () { setMenu(menu.hidden); });
+    menuBtn.addEventListener('click', function () { setMenu(!menuOpen); });
     $$('a', menu).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) setMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuOpen) setMenu(false); });
   }
 
   /* ------------------------ the email button in the bar ------------------------ */
   if (mailBtn && mailPop) {
     var setPop = function (open) {
       mailPop.hidden = !open;
+      /* it opens as a circle from the button (css/motion.css): tell it where the button is */
+      if (open) {
+        var b = mailBtn.getBoundingClientRect(), p = mailPop.getBoundingClientRect();
+        mailPop.style.setProperty('--ox', (b.left + b.width / 2 - p.left).toFixed(1) + 'px');
+        mailPop.style.setProperty('--oy', (b.top + b.height / 2 - p.top).toFixed(1) + 'px');
+      }
       mailBtn.setAttribute('aria-expanded', String(open));
     };
     mailBtn.setAttribute('aria-haspopup', 'dialog'); mailBtn.setAttribute('aria-expanded', 'false'); mailBtn.setAttribute('aria-controls', 'mail-pop');
@@ -257,6 +304,11 @@
       clipPath: 'inset(' + m(oy * py) + ' ' + m(ox * (1 - px)) + ' ' + m(oy * (1 - py)) + ' ' + m(ox * px) + ' round ' + r.toFixed(1) + 'px)'
     };
   }
+  /* the circle the viewer opens from: just big enough to hold the thumbnail */
+  function spot(t) {
+    var T = t.getBoundingClientRect(), x = T.left + T.width / 2, y = T.top + T.height / 2;
+    return { x: x, y: y, r: Math.hypot(T.width, T.height) / 2 + 2, R: reachFrom(x, y) };
+  }
   var lbChrome = function () { return [lbCap].concat($$('.icon-btn', lb).filter(function (b) { return !b.hidden; })); };
   function cancelAll() { [lb, lbImg, lbFig].concat(lbChrome()).forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (k) { k.cancel(); }); }); }
   function openAt(a) {
@@ -268,8 +320,11 @@
       lbImg.style.transformOrigin = '0 0';
       lb.showModal();
       if (!lbAnim) { lbBusy = false; return; }
-      var t = thumb(), from = fromThumb(t), done;
-      lb.animate([{ backgroundColor: 'rgba(21,18,17,0)' }, { backgroundColor: 'rgba(21,18,17,.94)' }], { duration: 420, easing: 'ease-out' });
+      var t = thumb(), from = fromThumb(t), done, c = from ? spot(t) : null;
+      /* the dark spreads as a circle from the thumbnail while the picture flies out of it;
+         both run on the same curve, so the picture is always inside the circle */
+      if (c) lb.animate([{ clipPath: circleAt(c.r, c.x, c.y) }, { clipPath: circleAt(c.R, c.x, c.y) }], { duration: 560, easing: lbEase });
+      else lb.animate([{ backgroundColor: 'rgba(21,18,17,0)' }, { backgroundColor: 'rgba(21,18,17,.94)' }], { duration: 420, easing: 'ease-out' });
       if (from) {
         t.style.visibility = 'hidden';
         done = lbImg.animate([{ transform: from.transform, clipPath: from.clipPath }, { transform: 'none', clipPath: 'inset(0px 0px 0px 0px round 8px)' }], { duration: 560, easing: lbEase });
@@ -286,9 +341,11 @@
     if (!lbAnim) { lb.close(); return; }
     if (lbBusy && !drag) { cancelAll(); }
     lbBusy = true;
-    var t = thumb(), to = drag ? null : fromThumb(t), last;
+    var t = thumb(), to = drag ? null : fromThumb(t), c = to ? spot(t) : null, last;
     var bg = getComputedStyle(lb).backgroundColor;
-    lb.animate([{ backgroundColor: bg }, { backgroundColor: 'rgba(21,18,17,0)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+    if (c) lb.animate([{ clipPath: circleAt(c.R, c.x, c.y), backgroundColor: bg }, { backgroundColor: bg, offset: 0.65 }, { clipPath: circleAt(c.r, c.x, c.y), backgroundColor: 'rgba(21,18,17,0)' }],
+      { duration: 420, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' });
+    else lb.animate([{ backgroundColor: bg }, { backgroundColor: 'rgba(21,18,17,0)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
     lbChrome().forEach(function (el) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); });
     if (to) {
       t.style.visibility = 'hidden';
