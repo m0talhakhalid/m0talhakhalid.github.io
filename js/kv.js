@@ -61,6 +61,16 @@
       self.lines.push({ x0: x0, y0: y0, dash: dash, pen: pen, jit: jit });
     });
   }
+  // on a wide screen the water gets longer instead of the drawing getting bigger: the street runs the full width
+  Sim.prototype.fit = function () {
+    var o = this.o; if (o.id !== 'w') return;
+    var w = this.svg.getBoundingClientRect().width; if (!w) return;
+    o.W0 = o.W0 || o.W;
+    var Wn = Math.round(Math.min(o.W0 * 2.4, Math.max(o.W0, w / 0.76)));
+    if (Wn === o.W) return;
+    o.W = Wn; o.x1 = Wn - 10;
+    this.svg.setAttribute('viewBox', '0 0 ' + Wn + ' ' + o.H);
+  };
   Sim.prototype.U = function () { return 56 + Re * 0.6; };
   Sim.prototype.add = function (x, y, n, spread) {
     var o = this.o; if (this.dye.length > 520) this.dye.splice(0, n);
@@ -176,7 +186,7 @@
       if (u < 0.35 * n) { u = 0.35 * n; }                      // keep heading downstream
       n = Math.sqrt(u * u + v * v) || 1; return [u / n, v / n];
     };
-    for (var i = 0; i < 160 && x < o.W - 12; i++) {
+    for (var i = 0; i < 420 && x < o.W - 12; i++) {
       var d1 = dir(x, y), d2 = dir(x + d1[0] * h / 2, y + d1[1] * h / 2);
       x += d2[0] * h; y += d2[1] * h;
       y = Math.max(8, Math.min(o.H - 8, y));
@@ -195,7 +205,7 @@
 
   // move each ink thread with the water; where it stretches, put a point in the gap so it stays a thread
   Sim.prototype.thread = function (dt, U) {
-    var o = this.o, life = 7.5, gap = o.r * 0.34, brk = o.r * 1.4, cap = 900, r2 = o.r * o.r;
+    var o = this.o, span = Math.max(1, o.W / (o.W0 || o.W)), life = 7.5 * span, gap = o.r * 0.34, brk = o.r * 1.4, cap = Math.round(900 * span), r2 = o.r * o.r;
     for (var c = 0; c < 2; c++) {
       var pts = this.streaks[c], keep = [];
       for (var i = 0; i < pts.length; i++) {
@@ -235,10 +245,13 @@
   // the street is already there when it scrolls into view: a few seconds are run ahead, off screen
   Sim.prototype.warm = function () {
     this.quiet = true;
-    for (var i = 0; i < 420; i++) this.step(1 / 60);
+    this.fit();
+    var n = Math.round(420 * Math.max(1, this.o.W / (this.o.W0 || this.o.W)));
+    for (var i = 0; i < n; i++) this.step(1 / 60);
     this.quiet = false; this.warmed = true;
   };
   var sims = [].map.call(fig.querySelectorAll('svg[data-kv]'), function (s) { return new Sim(s); });
+  window.addEventListener('resize', function () { sims.forEach(function (s) { s.fit(); }); });
   fig.classList.add('dl-kv-on');
   function label() {
     if (!read) return;

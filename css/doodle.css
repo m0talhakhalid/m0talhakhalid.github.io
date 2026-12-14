@@ -1223,3 +1223,9 @@ span.dl-toolbox>span{font:600 13px/1 var(--font-text);transform:none}
 .dl-anim .dl-anar-fall{animation:dl-anar-fall 12s ease-in infinite 3s}
 @keyframes dl-anar-fall{0%{opacity:0;transform:none}4%{opacity:1}30%{opacity:1;transform:translate(-26px,60px) rotate(140deg)}42%{opacity:0;transform:translate(-34px,96px) rotate(220deg)}100%{opacity:0;transform:translate(-34px,96px) rotate(220deg)}}
 @media (max-width:900px){.dl-anar-tree{left:-70%;width:126%}.dl-pillar-wrap:has(.dl-anar-tree){margin-top:56px}}
+
+/* the vortex street spans the whole section; the lede above it keeps its reading width */
+.flow-head:has(.dl-karman-fig){max-width:none}
+.flow-head:has(.dl-karman-fig)>p{max-width:780px}
+.dl-karman-fig{width:100%}
+.dl-karman-fig:not(.dl-kv-on){width:min(100%,760px)}
