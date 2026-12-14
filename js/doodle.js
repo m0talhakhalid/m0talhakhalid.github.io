@@ -347,105 +347,81 @@
     window.addEventListener('resize', function () { closeMe(); });
   }
 
-  // flowers: a tap sets off a small burst of the flower itself, and it bounces. Each kind has
-  // its own: jasmine tumbles and leaves a curl of scent, the sunflower throws its petals and
-  // seeds, rose and poppy petals flutter down, karir sparks like the desert it grows in, aak
-  // lets go of its silky seeds on the wind, and a pomegranate splits into its seeds.
-  // Colours come from the flower's own palette, so they suit the section and the theme.
+  // flowers: a tap shakes the flower and a few of its petals come loose and drift down,
+  // swinging and turning over like real ones, then settle on the soil and fade. Jasmine drops
+  // whole blossoms too, aak lets a seed or two go on the wind, and a pomegranate splits into
+  // its seeds. Colours come from each flower's own palette, so they suit the section and theme.
   (function () {
-    var NS = 'http://www.w3.org/2000/svg';
+    var NS = 'http://www.w3.org/2000/svg', K = 1.3;   // K: the drawing scale of the petals
     var mk = function (tag, at, parent) { var n = document.createElementNS(NS, tag); for (var k in at) n.setAttribute(k, at[k]); if (parent) parent.appendChild(n); return n; };
     var rnd = function (a, b) { return a + Math.random() * (b - a); };
-    var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
     var out = function (t) { return 1 - Math.pow(1 - t, 3); };
     var PETAL = 'M0 -6 C4.5 -5 5 1 0 6 C-5 1 -4.5 -5 0 -6Z';
     var FAN = 'M0 1 C-8 -2 -7 -10 0 -9 C7 -10 8 -2 0 1Z';
+    var LONG = 'M0 -8 C2.6 -6 2.8 4 0 8 C-2.8 4 -2.6 -6 0 -8Z';
     var STAR = 'M0 -5.5 L1.3 -1.3 L5.5 0 L1.3 1.3 L0 5.5 L-1.3 1.3 L-5.5 0 L-1.3 -1.3Z';
-    var CURL = 'M0 0 C6 -7 -6 -13 0 -20 S-6 -33 0 -40';
-    // a particle: where it is, how it moves, how it turns, flips, grows and fades
     function P(el, o) {
-      var p = { el: el, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, rot: 0, w: 0, flip: 0, sway: 0, swayF: 3, ph: rnd(0, 6.28), life: 1, age: 0, pop: false, draw: false, ring: null, fadeIn: 0 };
+      var p = { el: el, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, rot: 0, w: 0, flip: 0, ph: rnd(0, 6.28), life: 1, age: 0, delay: 0, pop: false, ring: null,
+        fall: false, vt: 50, swayA: 40, swayW: 3, ground: 120, landed: 0, sway: 0, swayF: 3, fadeIn: 0 };
       for (var k in o) p[k] = o[k];
+      p.rot0 = p.rot;
+      if (p.delay) p.el.setAttribute('opacity', '0');
       return p;
     }
+    // a petal that comes loose: a small push off the flower, then the slow swinging fall
+    function petal(el, ground, o) {
+      var a = rnd(-2.6, -0.55), v = rnd(18, 55);
+      return P(el, Object.assign({ fall: true, x: rnd(-7, 7), y: rnd(-5, 4), vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, 360), flip: rnd(2.2, 4),
+        vt: rnd(34, 52), swayA: rnd(30, 52), swayW: rnd(2.2, 3.4), ground: ground + rnd(-3, 3), delay: rnd(0, .55), life: 9 }, o || {}));
+    }
     var kinds = {
-      jasmine: function (g, c) {
+      jasmine: function (g, c, gr) {
         var ps = [], fill = '#fffaf2', ink = c('--fl-jas', '#9d958c');
-        for (var i = 0; i < 4; i++) {          // small whole flowers, tumbling
+        for (var i = 0; i < 2; i++) {          // jasmine lets go of whole blossoms
           var fl = mk('g', {}, g);
-          for (var k = 0; k < 5; k++) mk('ellipse', { rx: 2.3, ry: 4.4, cy: -4.2, fill: fill, stroke: ink, 'stroke-width': .8, transform: 'rotate(' + k * 72 + ')' }, fl);
-          mk('circle', { r: 1.5, fill: '#f0c95a' }, fl);
-          var a = rnd(-2.6, -0.5);
-          ps.push(P(fl, { vx: Math.cos(a) * rnd(60, 120), vy: Math.sin(a) * rnd(60, 120), g: 150, drag: 1.4, w: rnd(-260, 260), flip: rnd(5, 8), sway: 22, life: rnd(1.5, 1.9) }));
+          for (var k = 0; k < 5; k++) mk('ellipse', { rx: 2.1, ry: 4, cy: -3.8, fill: fill, stroke: ink, 'stroke-width': .7, transform: 'rotate(' + k * 72 + ')' }, fl);
+          mk('circle', { r: 1.3, fill: '#f0c95a' }, fl);
+          ps.push(petal(fl, gr, { vt: rnd(40, 55), flip: rnd(1.4, 2.2), delay: rnd(.1, .5) }));
         }
-        for (i = 0; i < 7; i++) {
-          a = rnd(-3, -0.1);
-          ps.push(P(mk('ellipse', { rx: 2.2, ry: 4.2, fill: fill, stroke: ink, 'stroke-width': .7 }, g), { vx: Math.cos(a) * rnd(50, 130), vy: Math.sin(a) * rnd(50, 130), g: 120, drag: 1.6, rot: rnd(0, 360), w: rnd(-300, 300), flip: rnd(6, 10), sway: 26, life: rnd(1.3, 1.8) }));
-        }
-        for (i = 0; i < 3; i++) {              // and the scent, rising
-          ps.push(P(mk('path', { d: CURL, fill: 'none', stroke: ink, 'stroke-width': 1.5, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1' }, g), { x: (i - 1) * 13, y: -6, vy: -26, life: 1.7, draw: true, fadeIn: .1, rot: (i - 1) * 8 }));
-        }
+        for (i = 0; i < 6; i++) ps.push(petal(mk('ellipse', { rx: 2, ry: 3.8, fill: fill, stroke: ink, 'stroke-width': .6 }, g), gr));
         return ps;
       },
-      sunflower: function (g, c) {
+      sunflower: function (g, c, gr) {
         var ps = [], sun = c('--fl-sun', '#c98a0e');
-        ps.push(P(mk('circle', { r: 6, fill: 'none', stroke: sun, 'stroke-width': 2.5 }, g), { ring: [6, 44], life: .5 }));
-        for (var i = 0; i < 16; i++) {           // the petals, thrown out like a ray
-          var a = i / 16 * 6.283 + rnd(-.12, .12), v = rnd(170, 240);
-          ps.push(P(mk('ellipse', { rx: 2.4, ry: 7.5, fill: i % 2 ? sun : '#ffd25e', stroke: 'rgba(120,70,0,.45)', 'stroke-width': .6 }, g),
-            { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 170, drag: 3.4, rot: a * 57.3 + 90, w: rnd(-90, 90), flip: rnd(0, 4), life: rnd(1.1, 1.4) }));
-        }
-        for (i = 0; i < 11; i++) {
-          a = rnd(-2.8, -0.35);
-          ps.push(P(mk('ellipse', { rx: 1.6, ry: 2.7, fill: '#3b2a1a', stroke: '#e8d9b0', 'stroke-width': .5 }, g), { vx: Math.cos(a) * rnd(70, 150), vy: Math.sin(a) * rnd(90, 170), g: 520, rot: rnd(0, 360), w: rnd(-500, 500), life: rnd(.9, 1.2) }));
-        }
+        for (var i = 0; i < 8; i++) ps.push(petal(mk('path', { d: LONG, fill: i % 2 ? sun : '#ffd25e', stroke: 'rgba(120,70,0,.45)', 'stroke-width': .6 }, g), gr, { swayA: rnd(36, 58) }));
+        for (i = 0; i < 4; i++) ps.push(P(mk('ellipse', { rx: 1.4, ry: 2.4, fill: '#3b2a1a', stroke: '#e8d9b0', 'stroke-width': .5 }, g),   // and a few seeds drop straight
+          { x: rnd(-5, 5), vx: rnd(-25, 25), vy: rnd(-40, -10), g: 420, rot: rnd(0, 360), w: rnd(-300, 300), life: rnd(.7, .9), delay: rnd(0, .3) }));
         return ps;
       },
-      rose: function (g, c) {
+      rose: function (g, c, gr) {
         var ps = [], vio = c('--fl-vio', '#6a55c8');
-        for (var i = 0; i < 12; i++) {
-          var a = rnd(-2.9, -0.25), el = mk('path', { d: PETAL, fill: vio, 'fill-opacity': rnd(.55, .95), stroke: vio, 'stroke-width': .7 }, g);
-          ps.push(P(el, { vx: Math.cos(a) * rnd(60, 150), vy: Math.sin(a) * rnd(70, 150), g: 110, drag: 1.7, rot: rnd(0, 360), w: rnd(-220, 220), flip: rnd(6, 11), sway: 34, life: rnd(1.5, 2) }));
-        }
+        for (var i = 0; i < 9; i++) ps.push(petal(mk('path', { d: PETAL, fill: vio, 'fill-opacity': rnd(.6, .95), stroke: vio, 'stroke-width': .7 }, g), gr));
         return ps;
       },
-      lala: function (g, c) {
+      lala: function (g, c, gr) {
+        var ps = [], red = c('--fl-red', '#b0261e');
+        for (var i = 0; i < 7; i++) ps.push(petal(mk('path', { d: FAN, fill: red, stroke: 'rgba(60,0,0,.5)', 'stroke-width': .6 }, g), gr, { vt: rnd(30, 44) }));
+        return ps;
+      },
+      karir: function (g, c, gr) {
         var ps = [], red = c('--fl-red', '#b0261e');
         for (var i = 0; i < 9; i++) {
-          var a = rnd(-2.9, -0.25);
-          ps.push(P(mk('path', { d: FAN, fill: red, stroke: 'rgba(60,0,0,.5)', 'stroke-width': .6 }, g), { vx: Math.cos(a) * rnd(60, 140), vy: Math.sin(a) * rnd(70, 150), g: 120, drag: 1.6, rot: rnd(0, 360), w: rnd(-240, 240), flip: rnd(6, 10), sway: 30, life: rnd(1.4, 1.9) }));
-        }
-        for (i = 0; i < 16; i++) {               // a pepper-pot of poppy seeds
-          a = rnd(-2.3, -0.85);
-          ps.push(P(mk('circle', { r: rnd(.9, 1.4), fill: '#1d1418', stroke: 'rgba(255,255,255,.35)', 'stroke-width': .4 }, g), { vx: Math.cos(a) * rnd(40, 110), vy: Math.sin(a) * rnd(110, 190), g: 560, life: rnd(.8, 1.1) }));
+          var pg = mk('g', {}, g); mk('path', { d: PETAL, fill: i % 3 ? red : '#e8643a', stroke: 'rgba(60,0,0,.4)', 'stroke-width': .7, transform: 'scale(.62)' }, pg);
+          ps.push(petal(pg, gr, { vt: rnd(30, 46), swayA: rnd(24, 40) }));
         }
         return ps;
       },
-      karir: function (g, c) {
-        var ps = [], red = c('--fl-red', '#b0261e'), cols = [red, '#ff8a3d', '#ffc54d', red];
-        ps.push(P(mk('circle', { r: 4, fill: 'none', stroke: '#ff8a3d', 'stroke-width': 2 }, g), { ring: [4, 30], life: .4 }));
-        for (var i = 0; i < 20; i++) {           // embers: they pop, spin and go out
-          var a = rnd(0, 6.283), v = rnd(80, 210);
-          ps.push(P(mk('path', { d: STAR, fill: pick(cols) }, g), { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 70, drag: 3.6, w: rnd(-400, 400), pop: true, life: rnd(.55, .95) }));
-        }
-        for (i = 0; i < 5; i++) {
-          a = rnd(-2.6, -0.5);
-          ps.push(P(mk('circle', { r: 2.4, fill: red, stroke: 'rgba(60,0,0,.45)', 'stroke-width': .6 }, g), { vx: Math.cos(a) * rnd(50, 110), vy: Math.sin(a) * rnd(80, 140), g: 480, life: 1 }));
-        }
-        return ps;
-      },
-      aak: function (g, c) {
+      aak: function (g, c, gr) {
         var ps = [], floss = c('--fl-jas', '#9d958c'), aak = c('--fl-aak', '#8a6a8f'), brown = c('--fl-brown', '#8a5a2b');
-        for (var i = 0; i < 7; i++) {            // seeds with silky tufts, carried off on the breeze
+        for (var i = 0; i < 6; i++) {
+          var pg = mk('g', {}, g); mk('path', { d: PETAL, fill: aak, 'fill-opacity': .9, transform: 'scale(.75)' }, pg);
+          ps.push(petal(pg, gr));
+        }
+        for (i = 0; i < 2; i++) {               // and a silky seed or two, off on the breeze
           var s = mk('g', {}, g);
           for (var k = 0; k < 9; k++) { var ang = (-150 + k * 15 + rnd(-4, 4)) / 57.3, L = rnd(9, 14); mk('path', { d: 'M0 -2 Q' + (Math.cos(ang) * L * .5 + rnd(-1.5, 1.5)).toFixed(1) + ' ' + (Math.sin(ang) * L * .5 - 2).toFixed(1) + ' ' + (Math.cos(ang) * L).toFixed(1) + ' ' + (Math.sin(ang) * L - 2).toFixed(1), fill: 'none', stroke: floss, 'stroke-width': .9, 'stroke-linecap': 'round' }, s); }
           mk('ellipse', { rx: 1.5, ry: 2.6, cy: 1, fill: brown }, s);
-          ps.push(P(s, { x: rnd(-6, 6), vx: rnd(18, 70), vy: rnd(-95, -55), g: -12, drag: .55, rot: rnd(-25, 25), w: rnd(-40, 40), sway: 30, swayF: rnd(2, 3.5), life: rnd(2.3, 2.9), fadeIn: .12 }));
-        }
-        for (i = 0; i < 5; i++) {
-          var a = rnd(-2.8, -0.3);
-          var pg = mk('g', {}, g); mk('path', { d: PETAL, fill: aak, 'fill-opacity': .85, transform: 'scale(.7)' }, pg);
-          ps.push(P(pg, { vx: Math.cos(a) * rnd(50, 110), vy: Math.sin(a) * rnd(60, 120), g: 140, drag: 1.6, rot: rnd(0, 360), w: rnd(-260, 260), flip: rnd(6, 10), sway: 24, life: rnd(1.2, 1.6) }));
+          ps.push(P(s, { x: rnd(-6, 6), vx: rnd(18, 55), vy: rnd(-70, -45), g: -10, drag: .55, rot: rnd(-25, 25), w: rnd(-40, 40), sway: 26, swayF: rnd(2, 3.5), life: rnd(2.6, 3.2), fadeIn: .12, delay: rnd(.2, .6) }));
         }
         return ps;
       },
@@ -461,78 +437,108 @@
         return ps;
       }
     };
-    function burst(kind, x, y, from) {
+    function move(p, dt) {
+      if (p.delay > 0) { p.delay -= dt; if (p.delay > 0) return true; }
+      p.age += dt;
+      var k = p.age / p.life, op = 1, sx = 1, sy = 1;
+      if (p.ring) {
+        if (k >= 1) return false;
+        p.el.setAttribute('r', (p.ring[0] + (p.ring[1] - p.ring[0]) * out(k)).toFixed(1));
+        p.el.setAttribute('stroke-width', (2.6 * (1 - k) + .4).toFixed(2));
+        p.el.setAttribute('opacity', (1 - k).toFixed(2));
+        return true;
+      }
+      if (p.fall) {
+        if (!p.landed) {
+          var sw = Math.sin(p.age * p.swayW + p.ph), cw = Math.cos(p.age * p.swayW + p.ph);
+          p.vx *= Math.exp(-2.6 * dt);
+          p.vy += (p.vt - p.vy) * Math.min(1, dt * 2.4);
+          p.x += (p.vx + sw * p.swayA) * dt;
+          p.y += p.vy * dt * (.6 + .6 * Math.abs(cw));     // it hangs at the ends of each swing
+          p.rot = p.rot0 + sw * 38;
+          sy = Math.max(.2, Math.abs(Math.cos(p.age * p.flip + p.ph)));
+          if (p.y >= p.ground) { p.y = p.ground; p.landed = p.age; p.rot = p.rot0 > 180 ? 88 : -88; }
+          op = Math.min(1, p.age / .12);
+        } else {
+          var lay = p.age - p.landed;                    // on the soil a moment, then gone
+          sy = .5; op = lay < .7 ? 1 : 1 - (lay - .7) / .8;
+          if (op <= 0) return false;
+        }
+        if (p.age > p.life) return false;
+      } else {
+        if (k >= 1) return false;
+        if (p.drag) { var f = Math.exp(-p.drag * dt); p.vx *= f; p.vy *= f; }
+        p.vy += p.g * dt;
+        p.x += (p.vx + Math.sin(p.age * p.swayF + p.ph) * p.sway) * dt; p.y += p.vy * dt; p.rot += p.w * dt;
+        var sc = p.pop ? Math.sin(Math.min(1, k * 1.15) * Math.PI) * 1.25 : 1;
+        sx = sc; sy = sc * (p.flip ? Math.max(.15, Math.abs(Math.cos(p.age * p.flip + p.ph))) : 1);
+        op = Math.min(1, k < p.fadeIn ? k / p.fadeIn : (1 - k) / .35);
+      }
+      p.el.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + p.rot.toFixed(0) + ') scale(' + sx.toFixed(2) + ' ' + sy.toFixed(2) + ')');
+      p.el.setAttribute('opacity', Math.max(0, op).toFixed(2));
+      return true;
+    }
+    function burst(kind, x, y, from, groundY) {
       var make = kinds[kind]; if (!make) return;
       var S = 400, sv = mk('svg', { 'class': 'dl-bloom', viewBox: '0 0 ' + S + ' ' + S, 'aria-hidden': 'true' });
       sv.style.left = (x - S / 2) + 'px'; sv.style.top = (y - S / 2) + 'px';
-      var g = mk('g', { transform: 'translate(' + S / 2 + ' ' + S / 2 + ') scale(1.3)' }, sv);
+      var g = mk('g', { transform: 'translate(' + S / 2 + ' ' + S / 2 + ') scale(' + K + ')' }, sv);
       var cs = getComputedStyle(from), c = function (n, fb) { return cs.getPropertyValue(n).trim() || fb; };
-      var ps = make(g, c), end = 0;
-      ps.forEach(function (p) { end = Math.max(end, p.life); });
+      var ground = Math.max(26, Math.min(240, (groundY - y) / K));   // where the soil is, in the petals' own units
+      var ps = make(g, c, ground);
       document.body.appendChild(sv);
-      var last = 0, t = 0;
+      var last = 0;
       (function step(now) {
-        var dt = last ? Math.min(0.04, (now - last) / 1000) : 0.016; last = now; t += dt;
-        ps.forEach(function (p) {
-          p.age += dt;
-          var k = p.age / p.life;
-          if (k >= 1) { if (p.el.parentNode) p.el.parentNode.removeChild(p.el); return; }
-          if (p.ring) {
-            var e = out(k);
-            p.el.setAttribute('r', (p.ring[0] + (p.ring[1] - p.ring[0]) * e).toFixed(1));
-            p.el.setAttribute('opacity', (1 - k).toFixed(2));
-            p.el.setAttribute('stroke-width', (2.6 * (1 - k) + .4).toFixed(2));
-            return;
-          }
-          if (p.drag) { var f = Math.exp(-p.drag * dt); p.vx *= f; p.vy *= f; }
-          p.vy += p.g * dt;
-          p.x += (p.vx + Math.sin(p.age * p.swayF + p.ph) * p.sway) * dt; p.y += p.vy * dt; p.rot += p.w * dt;
-          var sc = p.pop ? Math.sin(Math.min(1, k * 1.15) * Math.PI) * 1.25 : 1;
-          var fy = p.flip ? Math.max(.15, Math.abs(Math.cos(p.age * p.flip + p.ph))) : 1;
-          var op = Math.min(1, k < p.fadeIn ? k / p.fadeIn : (1 - k) / .35);
-          if (p.draw) p.el.setAttribute('stroke-dashoffset', (1 - Math.min(1, k / .45)).toFixed(3));
-          p.el.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + p.rot.toFixed(0) + ') scale(' + sc.toFixed(2) + ' ' + (sc * fy).toFixed(2) + ')');
-          p.el.setAttribute('opacity', Math.max(0, op).toFixed(2));
-        });
-        if (t < end + .05) requestAnimationFrame(step); else sv.remove();
+        var dt = last ? Math.min(0.04, (now - last) / 1000) : 0.016; last = now;
+        ps = ps.filter(function (p) { var alive = move(p, dt); if (!alive && p.el.parentNode) p.el.parentNode.removeChild(p.el); return alive; });
+        if (ps.length) requestAnimationFrame(step); else sv.remove();
       })(performance.now());
     }
-    // the flower gives a little squash and stretch, on top of whatever it is already doing
-    function boing(el) {
+    // the flower is brushed: a small swing about its stem, on top of whatever it is already doing
+    function shake(el) {
+      if (!el || !el.animate) return;
+      try {
+        el.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-7deg)', offset: .18 }, { transform: 'rotate(5deg)', offset: .42 }, { transform: 'rotate(-2.5deg)', offset: .68 }, { transform: 'rotate(1deg)', offset: .86 }, { transform: 'rotate(0deg)' }],
+          { duration: 900, easing: 'ease-out', composite: 'add' });
+      } catch (e) { /* no additive animation here: skip the swing */ }
+    }
+    function jiggle(el) {
       if (!el || !el.animate) return;
       try {
         el.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.12,.86)', offset: .16 }, { transform: 'scale(.92,1.1)', offset: .4 }, { transform: 'scale(1.04,.97)', offset: .68 }, { transform: 'scale(1,1)' }],
           { duration: 640, easing: 'ease-out', composite: 'add' });
-      } catch (e) { /* no additive animation here: skip the bounce */ }
+      } catch (e) { /* skip */ }
     }
-    document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-flower]');
-      if (!b || !root.classList.contains('dl-anim')) return;
-      var kind = b.getAttribute('data-flower'), r = b.getBoundingClientRect(), x, y;
-      if (kind === 'anar') {                   // the nearest pomegranate splits
-        var best = null, bd = 1e9;
+    function fromFlower(b, e) {
+      var kind = b.getAttribute('data-flower'), r = b.getBoundingClientRect(), x, y, ground = r.bottom - 3;
+      var bed = b.closest('.dl-bed'); if (bed) ground = bed.getBoundingClientRect().bottom - 4;
+      if (kind === 'anar') {                     // the nearest pomegranate splits
+        var best = null, bd = 1e9, ex = e ? e.clientX : r.left + r.width / 2, ey = e ? e.clientY : r.top + r.height / 2;
         [].forEach.call(b.querySelectorAll('.dl-anar-swing, .dl-anar-rock'), function (f) {
-          var q = f.getBoundingClientRect(), dx = q.left + q.width / 2 - e.clientX, dy = q.top + q.height / 2 - e.clientY, d = dx * dx + dy * dy;
+          var q = f.getBoundingClientRect(), dx = q.left + q.width / 2 - ex, dy = q.top + q.height / 2 - ey, d = dx * dx + dy * dy;
           if (d < bd) { bd = d; best = f; }
         });
         var q = (best || b).getBoundingClientRect();
         x = q.left + q.width / 2; y = q.top + q.height * 0.55;
-        boing(best);
+        jiggle(best);
       } else {
-        // from the spot that was pressed, or from the flower's head when it came from a keyboard
-        var hit = e.detail > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        // the petals come from where it was pressed, or from the flower's head when it came from a keyboard
+        var hit = e && e.detail > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
         x = hit ? e.clientX : r.left + r.width / 2; y = hit ? e.clientY : r.top + r.height * 0.3;
-        if (b.classList.contains('dl-flbtn')) boing(b);
+        if (b.classList.contains('dl-flbtn')) shake(b);
       }
-      burst(kind, x, y, b);
+      burst(kind, x, y, b, ground);
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-flower]');
+      if (!b || !root.classList.contains('dl-anim')) return;
+      fromFlower(b, e);
     }, true);
-    // the keyboard opens a flower's card with Enter or Space on the map: give it the burst too
+    // on the map, Enter or Space opens a flower's card: the petals fall then too
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       var b = e.target.closest && e.target.closest('g[data-flower]');
-      if (!b || !root.classList.contains('dl-anim')) return;
-      var r = b.getBoundingClientRect();
-      burst(b.getAttribute('data-flower'), r.left + r.width / 2, r.top + r.height * 0.3, b);
+      if (b && root.classList.contains('dl-anim')) fromFlower(b, null);
     });
   })();
 
