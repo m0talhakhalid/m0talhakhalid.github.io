@@ -16,7 +16,7 @@ Copy everything in this folder to the root of the `m0talhakhalid.github.io` repo
 | `js/sheets.js` | The cards and the pop-up detail sheets: opening, closing, the back button, stepping between sheets. |
 | `js/hall.js` | The data-hall drawing in the hero. |
 | `js/figures.js` | The interactive figures (cooling loops, cold plates, flags, cell sorter, bearing texture, stress-strain). |
-| `js/motion.js`, `css/motion.css` | The thermal camera on the portrait, the manuscripts track and the look of the circular reveals (see "Motion layer" below). |
+| `js/motion.js`, `css/motion.css` | The manuscripts track and the look of the circular reveals (see "Motion layer" below). |
 | `404.html` | The page shown for an address that does not exist. |
 | `assets/` | Photos, logos, the CV and the cooling-twins infographic. |
 | `fonts/` | Archivo, IBM Plex Sans and IBM Plex Mono (SIL Open Font Licence). |
@@ -58,9 +58,8 @@ Everything moving stops for visitors who ask their device to reduce motion, and 
 
 ## Motion layer (Dec 2026)
 
-Four additions on top of the doodles, kept in their own files where possible so they are easy to change or remove: `css/motion.css` and `js/motion.js` (both linked at the ends of the `<head>` and the scripts in `index.html`), plus the theme switch and the circular reveals in `js/site.js` and `js/sheets.js`. Each is built from what is already on the page, so with scripts off the page reads exactly as before. With reduced motion each one still works but appears instantly, and nothing runs while it is off screen.
+Three additions on top of the doodles, kept in their own files where possible so they are easy to change or remove: `css/motion.css` and `js/motion.js` (both linked at the ends of the `<head>` and the scripts in `index.html`), plus the theme switch and the circular reveals in `js/site.js` and `js/sheets.js`. Each is built from what is already on the page, so with scripts off the page reads exactly as before. With reduced motion each one still works but appears instantly, and nothing runs while it is off screen.
 
-- **Thermal camera on the portrait.** Hover the hero portrait, or press the small IR lens on its corner (that is the way in on phones and with a keyboard). A scan line sweeps down and leaves a false-colour heat image; a spot meter follows the pointer and reads the temperature under it, and the warmest point is marked. The heat is estimated from the photo itself (dark backdrop = room, lit areas = body, skin tones warmest), so it is an illustration, not a measurement. The first time someone visits, the camera looks at the portrait once by itself after about three seconds so the idea is found; it remembers this in `localStorage` (`ir-seen`). It needs the page to be served (GitHub Pages, Vercel, or a local server): opened straight from disk, the browser will not let the script read the photo's pixels, and the IR lens simply does not appear.
 - **Where the manuscripts stand.** A hand-inked track above the list of manuscripts, with stops for in preparation, final revision, submitted, under review and published. Each paper's marker is placed from the status line on its card (`<span class="status">…</span>`), so when a paper moves on, change that text and the marker moves with it. Words it recognises: "final revision", "submitted", "under review" / "in review", "accepted" / "in press" / "published". A marker opens the same sheet as its card, and hovering one lights up the other.
 - **Theme switch.** A disc of the new colour, with a warm rim, grows out of the sun and moon button; the theme changes underneath it and it fades away. The two colours are the page backgrounds of the day and night themes (`.theme-wash` in `css/motion.css`); change them there if the theme colours change.
 - **Circular reveals.** Whatever opens grows as a circle out of the spot that was pressed and shrinks back into it when closed. A detail sheet opens from the exact point that was clicked or tapped (from the middle of the card when opened from the keyboard), with a thin ring in the accent colour riding the edge of the circle, and closes back into its card; pulling a sheet down on a phone still slides it away. The image viewer's dark backdrop spreads from the thumbnail while the picture flies out of it. The phone menu opens from its button and runs back if the button is pressed again half-way, and the email card opens from the email button. The sheet code is in `js/sheets.js` (search for "circle"), the viewer and menu in `js/site.js`, and the ring and the email card's look in `css/motion.css` (`.reveal-ring`, `mail-open`). The ring needs a browser that can animate CSS custom properties (any current one); older browsers get the circle without the ring.
@@ -71,8 +70,10 @@ Four additions on top of the doodles, kept in their own files where possible so 
 
 ## Contact postcard
 
-The postcard posts straight to talhakhalidraja692@gmail.com through FormSubmit (`data-endpoint` on `<form id="letter">` in `index.html`). Visitors do not need an email app, and the reply address is optional.
+The postcard posts to the address in `data-endpoint` on `<form id="letter">` in `index.html`.
 
-One-time step: after the site is live, send yourself a test postcard. FormSubmit emails you an "Activate Form" link; click it once and every postcard after that arrives in your inbox.
+- **Empty** (as now): Send opens the visitor's own email app with their card already written in it.
+- **Your Google Apps Script** (recommended): `apps-script/Code.gs` is a small postbox that emails each card to you from your own Gmail, with the visitor's address as Reply-To. Set-up steps are at the top of that file; paste its `/exec` URL into `data-endpoint`. Visitors then need no email app.
+- **FormSubmit** (`https://formsubmit.co/ajax/<address>`): the page can talk to it too, but in December 2026 its sending hung without ever answering, so it was taken out.
 
-To use your own Google Apps Script instead (`Code.gs`), deploy it as a web app and paste its `/exec` URL into `data-endpoint`. The page detects which one it is talking to.
+If a card cannot be posted, the note under the card says why and offers the visitor's email app instead, with their words already in it.

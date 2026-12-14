@@ -22,61 +22,6 @@
   to{clip-path:circle(175% at var(--ox,calc(100% - 22px)) var(--oy,-30px))}
 }
 
-/* ------------------------------------------------ the portrait, in infrared */
-.ir-host{position:relative;flex:none;display:block;line-height:0}
-.ir{position:absolute;inset:0;z-index:1;display:none;pointer-events:none;border-radius:inherit;--e:0}
-.ir.is-on{display:block}
-.ir-cv{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 0 calc((1 - var(--e)) * 100%) 0)}
-/* the scan line, and the faint wake it leaves */
-.ir-scan{position:absolute;left:-4px;right:-4px;top:calc(var(--e) * 100%);height:2px;margin-top:-1px;background:#fff7e6;
-  box-shadow:0 0 6px 1px rgba(255,214,140,.95),0 0 18px 5px rgba(255,128,48,.45);
-  opacity:clamp(0,calc(min(var(--e),calc(1 - var(--e))) * 16),1)}
-.ir-scan::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:34px;background:linear-gradient(to top,rgba(255,200,130,.28),rgba(255,200,130,0))}
-.ir-hud{position:absolute;inset:0;opacity:calc((var(--e) - .62) * 2.6);font:500 9.5px/1 var(--font-data);color:#fff;letter-spacing:.02em}
-.ir-hud b{font-weight:500}
-.ir-rec{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:4px;padding:3px 5px 3px 4px;border-radius:4px;background:rgba(10,6,14,.5);letter-spacing:.12em}
-.ir-rec i{width:5px;height:5px;border-radius:50%;background:#ff3b2f;box-shadow:0 0 5px #ff3b2f;animation:ir-blink 1.1s steps(2,jump-none) infinite}
-@keyframes ir-blink{50%{opacity:.15}}
-/* the colour scale, upright on the right edge as handheld cameras show it */
-.ir-bar{position:absolute;right:8px;top:24px;bottom:24px;width:4px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-.ir-bar span{position:absolute;right:-2px;font-size:8.5px;text-shadow:0 1px 2px rgba(0,0,0,.9)}
-.ir-hi{bottom:calc(100% + 4px)}.ir-lo{top:calc(100% + 4px)}
-/* the spot meter: a crosshair and the reading under it */
-.ir-spot{position:absolute;width:0;height:0}
-.ir-spot i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;filter:drop-shadow(0 0 1px rgba(0,0,0,.9));
-  background:linear-gradient(#fff,#fff) 50% 0/2px 7px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 7px no-repeat,
-    linear-gradient(#fff,#fff) 0 50%/7px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/7px 2px no-repeat}
-.ir-spot b,.ir-max b{position:absolute;white-space:nowrap;padding:2px 4px;border-radius:3px;background:rgba(10,6,14,.62)}
-.ir-spot b{left:10px;top:7px}
-.ir-spot.to-l b{left:auto;right:10px}
-.ir-spot.to-t b{top:auto;bottom:7px}
-/* the hottest point, as the camera marks it */
-.ir-max{position:absolute;width:0;height:0}
-.ir-max i{position:absolute;left:-5px;top:-11px;border:5px solid transparent;border-top:7px solid #fff;border-bottom:0;filter:drop-shadow(0 0 1px rgba(0,0,0,.8))}
-.ir-max b{left:7px;top:-17px;font-size:8.5px;background:rgba(10,6,14,.5);transition:opacity .2s}
-.ir-max.is-near b{opacity:0}
-.hero-face.is-ir::after{opacity:0!important}
-/* the IR button: a small lens on the corner of the portrait */
-.ir-btn{position:absolute;z-index:4;left:-9px;bottom:-9px;width:36px;height:36px;padding:0;border:2.5px solid var(--bg);border-radius:50%;
-  background:#151211;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 16px -8px rgba(0,0,0,.6);
-  transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
-.ir-btn:hover{transform:scale(1.08) rotate(-6deg)}
-.ir-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.ir-btn-lens{position:absolute;inset:3px;border-radius:50%;
-  background:conic-gradient(from 200deg,#28086c,#7a0e96,#c8225e,#ec5a1c,#fa9c0e,#fed84a,#fffae6,#28086c);
-  -webkit-mask:radial-gradient(circle,transparent 9.5px,#000 10px);mask:radial-gradient(circle,transparent 9.5px,#000 10px);opacity:.9}
-.ir-btn-t{position:relative;font:700 10px/1 var(--font-data);letter-spacing:.04em}
-.ir-btn[aria-pressed="true"]{box-shadow:0 0 0 3px color-mix(in srgb,#fa9c0e 45%,transparent),0 8px 16px -8px rgba(0,0,0,.6)}
-.ir-btn[aria-pressed="true"] .ir-btn-lens{animation:ir-spin 2.6s linear infinite}
-@keyframes ir-spin{to{transform:rotate(1turn)}}
-@media (max-width:600px){
-  .ir-btn{width:32px;height:32px;left:-7px;bottom:-7px}
-  .ir-btn-lens{-webkit-mask:radial-gradient(circle,transparent 8px,#000 8.5px);mask:radial-gradient(circle,transparent 8px,#000 8.5px)}
-  .ir-hud{font-size:8.5px}
-  .ir-rec{left:6px;top:6px}
-  .ir-max b{display:none}
-}
-
 /* ------------------------------------------------ where the manuscripts stand */
 .mtrack{margin:-6px 0 30px;--tok:26px;--line:calc(var(--tok) * var(--stack,1) + 18px)}
 .mtrack-cap{display:inline-block;margin:0 0 2px;font:700 22px/1 var(--hand);color:var(--muted);transform:rotate(-2deg);transform-origin:left}
@@ -136,9 +81,4 @@
   .mtrack-stops li:last-child .mtrack-name{text-align:right;margin-left:-5.8em}
   .mtrack-stops li:nth-child(even) .mtrack-name::before{content:"";position:absolute;left:50%;top:-19px;height:15px;border-left:1.3px dashed color-mix(in srgb,var(--dl-ink) 45%,transparent)}
   .mtrack-tok{min-width:30px;height:22px;font-size:11.5px;line-height:19px;padding:0 4px}
-}
-
-@media (prefers-reduced-motion:reduce){
-  .ir-scan{display:none}
-  .ir-rec i,.ir-btn[aria-pressed="true"] .ir-btn-lens{animation:none}
 }

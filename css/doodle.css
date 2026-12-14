@@ -1207,7 +1207,8 @@ span.dl-toolbox>span{font:600 13px/1 var(--font-text);transform:none}
 @keyframes dl-anar-swing{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .dl-anim .dl-anar-rock{animation:dl-anar-rock 6s ease-in-out infinite}
 @keyframes dl-anar-rock{0%,68%,100%{transform:none}74%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}86%{transform:rotate(-4deg)}92%{transform:rotate(2deg)}}
-.dl-anar-burst{position:fixed;z-index:79;width:160px;height:190px;pointer-events:none;overflow:visible}
+.dl-bloom{position:fixed;z-index:81;width:400px;height:400px;pointer-events:none;overflow:visible}
+.dl-flbtn{transform-origin:50% 100%}
 /* grandmother's pomegranate tree stands behind the postbox; only its leaves and fruit take a tap */
 .dl-anar-tree{position:absolute;z-index:0;left:-66%;bottom:2%;width:122%;pointer-events:none}
 .dl-anar-tree:hover{transform:none}
